@@ -1,72 +1,236 @@
 import { useQuery } from '@tanstack/react-query'
 import 'primeicons/primeicons.css';
-import fetchData from '../Data';
+import { fetchData, fetchMarketData, fetchTrending } from '../Data';
+import { useEffect, useState } from 'react';
+import LineChart from './LineChart/LineChart';
+import apiKey from '../ApiKey';
+
 const DataDisplay = () => {
-  
+  const [historicalData, setHistoricalData] = useState()
+  const [coinId, setCoinId] = useState();
+
+
+
   const { data, isLoading, error } = useQuery({
     queryKey: ['data'],
     queryFn: fetchData
     
   })
 
+  const { data: trendingData, isLoading: trendIsLoading, error: trendError} = useQuery({
+    queryKey: ['trending'],
+    queryFn: fetchTrending
+  })
+
+
+  const {data: marketData, isLoading: marketDataIsLoading, error: marketError} = useQuery({
+     queryKey: ['market'],
+     queryFn: fetchMarketData,
+  })
+ const [average, setAverage] = useState(0)
+  const percentageAverage = () =>{
+    let average = 0;
+         data?.map((coin)=>(
+          console.log(coin.price_change_percentage_24h),
+           average = average + coin.price_change_percentage_24h
+  ))
+    average = average / 100;
+    console.log(average);
+  } 
+    useEffect(() => {
+      percentageAverage();
+  if (data && data.length > 0) {
+    const firstCoinId = data[0].id;
+    setCoinId(firstCoinId);
+    console.log(coinId)
+  }
+}, [data]);
+
+
+
+
+ const fetchHistoricalData = async()=>{
+ 
+const options = {method: 'GET', 
+  headers: {accept: 'application/json',
+  'x-cg-demo-api-key': apiKey(),}};
+
+fetch(`https://api.coingecko.com/api/v3/coins/${coinId}/market_chart?vs_currency=usd&days=7`, options)
+  .then(res => res.json())
+  .then(res => setHistoricalData(res))
+  .catch(err => console.error(err));
+}
+
+useEffect(() => {
+  if (coinId) {
+    console.log("Updated coinId:", coinId);
+    
+  }
+  fetchHistoricalData();
+  
+}, [coinId]);
+
+
   if (isLoading) return <div>Loading...</div>
   if (error) return <div>Error occurred</div>
+  if(marketError) return <div>Trend Error {console.log(trendError)}</div>
 
   return (
-    <div className="p-4 overflow-x-auto flex flex-col justify-center items-center">
+    <div >
+
+       <div>
+        <p className='orbitron text-3xl font-extrabold ml-5 mb-15'>Vibranium</p>
+       </div>
+       <div className='flex flex-row items-center justify-center gap-2'>
+
+        <div className='border-2 h-fit border-[#EFF2F5] shadow-2xs py-5 px-6 rounded-3xl w-fit'>
+          <div className='flex flex-col'>
+            <p className='font-bold text-2xl'>{marketData?.data.total_market_cap.usd.toLocaleString("en-US", {
+           style: "currency",
+               currency: "USD"
+         })}</p>
+         <div className='flex flex-row gap-2'>
+           <span className='inline text-[#64748B]'>Market Cap</span>
+         <span className={
+                 `inline ${marketData?.data.market_cap_change_percentage_24h_usd > 0 ? "text-green-600" : "text-red-600"} font-bold`}> {marketData?.data.market_cap_change_percentage_24h_usd > 0 ? <i className="pi pi-sort-up-fill"></i> : <i className="pi pi-sort-down-fill"></i> }  {Number(marketData?.data.market_cap_percentage.usdt.toFixed(2))  + "%"}</span>
+         </div>
+        
+          </div>
+        <div className='flex flex-col mt-9'>
+          <p className='font-bold text-2xl'>{marketData?.data.total_volume.usd.toLocaleString("en-US",{
+          style: "currency",
+          currency: "USD" 
+          })}
+          </p>
+          <p className='inline text-[#64748B]'>Total Volume</p>
+        </div>
+          
+      
+         
+        </div>
+       
+
+             <div className='border-2 h-fit border-[#EFF2F5] shadow-2xs px-3 py-3 rounded-3xl w-fit'> 
+      <table className=''>
+        <thead>
+          <tr >
+            <td className='pb-5 font-bold'>🔥 Trending</td>
+            <td></td>
+          </tr>
+        </thead>
+        <tbody>
+                {trendingData?.coins.slice(0, 3).map((trendData, index)=>(
+              <tr key={index} >
+                <td className='pr-20 pb-4'><div className='flex flex-row items-center  gap-2'><img src={trendData.item.thumb} alt="" className="w-5 h-5"/>  <span className='font-bold'>{trendData.item.name}</span></div> </td>
+                <td className=' pb-4 font-bold'> <span className='font-bold'>{Number(trendData.item.data.price.toFixed(3)).toLocaleString("en-US", {style: "currency", currency: "USD"}) } </span>
+                 <span className={
+                 `${Number(trendData.item.data.price_change_percentage_24h.usd.toFixed(5)) > 0 ? "text-green-600" : "text-red-600"} font-bold`
+  }>{Number(trendData.item.data.price_change_percentage_24h.usd.toFixed(3)) > 0 ? <i className="pi pi-sort-up-fill"></i> : <i className="pi pi-sort-down-fill"></i> }  {Number(trendData.item.data.price_change_percentage_24h.usd.toFixed(2)) + "%"} </span> </td>
+             
+              </tr>
+              
+             
+        
+      ))}
+        </tbody>
+      </table>
+ 
+     </div>
+
+      <div className='border-2 border-[#EFF2F5] shadow-2xs px-3 py-3 rounded-3xl w-fit h-fit'>
+        <table>
+          <thead>
+            <tr>
+              <td className='pb-5 font-bold'> 🚀 Top Gainers</td>
+              <td></td>
+            </tr>
+          </thead>
+          <tbody>
+            {data?.filter(coin => coin.price_change_percentage_24h > average + 5 ).slice(0,3).map((coinData, index)=>(
+              <tr key={index} className=''>
+                <td className=' pb-4 font-bold'> <div className='flex flex-row items-center gap-2'> <img src={coinData.image} alt="" className="w-5 h-5"/> <p>{coinData.name}</p></div>  </td>
+                <td className={` pb-4 ${coinData.price_change_percentage_24h > 0 ? "text-green-600": "text-red-600"} pr-15 text-sm font-bold`}> <div className='flex flex-row gap-2'><p className='text-black'>{coinData.current_price.toLocaleString("en-US",{
+                  style: "currency",
+          currency: "USD"
+                })}</p>  <div className='flex flex-row gap-x-0.5 items-center justify-center'>{coinData.price_change_percentage_24h > 0 ? <i className="pi pi-sort-up-fill"></i> : <i className="pi pi-sort-down-fill"></i> } {Number(coinData.price_change_percentage_24h.toFixed(2))  + "%"} </div></div> </td>
+               </tr> 
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+       </div>
+
+
+      <div className="p-4 flex flex-col justify-center items-center mt-20">
+      <div className="overflow-x-auto w-full scrollbar-hidden">
       <table
-        className="border-separate text-sm w-3/4 "
-        style={{ borderSpacing: '0 10px' }} // vertical spacing between rows
+        className="border-separate text-sm w-full "
+        style={{ borderSpacing: '0px 0' }} // vertical spacing between rows
       >
         <thead>
-          <tr className="text-center font-semibold text-gray-700">
-            <th>#</th>
-            <th className="text-start">Name</th>
-            <th>Price</th>
-            <th>Volume</th>
-            <th>24H High</th>
-            <th>24H Low</th>
-            <th>24H%</th>
+          <tr className="text-center font-semibold text-gray-700 border-b border-gray-200">
+            <th className="border-b border-t border-gray-200 bg-white sticky left-0 z-10 text-sm">#</th>
+            <th className="text-start border-b border-t border-gray-200 sticky left-5 z-10 bg-white text-sm">Name</th>
+            <th className="border-b border-t py-4   border-gray-200 pr-15 text-sm">Price</th>
+            <th className="border-b border-t py-4  border-gray-200 text-sm pr-15">Volume</th>
+            <th className="border-b border-t py-4  border-gray-200 text-sm pr-15">24H High</th>
+            <th className="border-b border-t py-4  border-gray-200 text-sm pr-15">24H Low</th>
+            <th className="border-b border-t py-4  border-gray-200 text-sm pr-15">24H%</th>
+            <th className="border-b border-t py-4  border-gray-200 text-sm pr-15">Last 7 Days</th>
           </tr>
         </thead>
 
         <tbody>
           {data?.map((coins, index) => (
+           
             <tr
               key={index}
-              className="text-center bg-white shadow-sm border border-gray-200 rounded-md h-20 w-1/2"
+              className="group text-center   hover:bg-[#F8FAFC] border-b-1"
             >
-              <td>{coins.market_cap_rank}</td>
+              <td className="border-b  border-gray-200 bg-white sticky left-0 z-10 group-hover:bg-[#F8FAFC] text-sm">{coins.market_cap_rank}</td>
 
-              <td className="w-60 text-start">
+              <td className="pr-15 w-60 text-start border-b border-gray-200 bg-white sticky left-5 z-10 group-hover:bg-[#F8FAFC]">
                 <div className="flex items-center gap-2">
                   <img src={coins.image} alt="" className="w-5 h-5" />
-                  <p>{coins.name}</p>
+                  <div className='flex flex-row gap-x-1'>
+                    <p className='font-extrabold text-sm'>{coins.name}</p>
+                    <p className='text-gray-500 text-sm'>{coins.symbol.toUpperCase()}</p>
+                  </div>
+                  
                 </div>
               </td>
 
-              <td>{coins.current_price.toLocaleString("en-US", {
+              <td className=" border-b border-gray-200 font-bold pr-15 text-sm">{coins.current_price.toLocaleString("en-US", {
                 style: "currency",
                currency: "USD"
               })}</td>
-              <td>{coins.total_volume.toLocaleString("en-US", {
+              <td className="pr-15 border-b border-gray-200 font-bold text-sm">{coins.total_volume.toLocaleString("en-US", {
                 style: "currency",
                currency: "USD"
               })}</td>
-              <td>{coins.high_24h.toLocaleString("en-US", {
+              <td className='pr-15 text-green-600 border-b border-gray-200 font-bold text-sm'>{coins.high_24h.toLocaleString("en-US", {
                 style: "currency",
                currency: "USD"
               })}</td>
-              <td>{coins.low_24h.toLocaleString("en-US", {
+              <td className='pr-15 text-red-600 border-b border-gray-200 font-bold text-sm'>{coins.low_24h.toLocaleString("en-US", {
                 style: "currency",
                currency: "USD"
               })}</td>
-              <td  className={` ${coins.price_change_percentage_24h > 0 ? "text-green-600": "text-red-600"}`} > <div className='flex flex-row gap-x-0.5 items-center justify-center'>{coins.price_change_percentage_24h > 0 ? <i className="pi pi-sort-up-fill"></i> : <i className="pi pi-sort-down-fill"></i> } {coins.price_change_percentage_24h + "%"}</div> </td>
+              <td  className={` ${coins.price_change_percentage_24h > 0 ? "text-green-600": "text-red-600"} pr-15 text-sm font-bold border-b border-gray-200`} > <div className='flex flex-row gap-x-0.5 items-center justify-center'>{coins.price_change_percentage_24h > 0 ? <i className="pi pi-sort-up-fill"></i> : <i className="pi pi-sort-down-fill"></i> } {Number(coins.price_change_percentage_24h.toFixed(2))  + "%"}</div> </td>
+             <td className="border-b border-gray-200">
+              <div className='flex items-center justify-center'>
+                <LineChart historicalData={historicalData}/>
+              </div>
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
+      </div>
     </div>
+    </div>
+    
   )
 }
 

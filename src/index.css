@@ -28,6 +28,16 @@ body{
 
 }
 
+.orbitron{
+  font-family: "Orbitron", sans-serif;
+  font-optical-sizing: auto;
+}
+
+.oxanium{
+  font-family: "Oxanium", sans-serif;
+  font-optical-sizing: auto;
+}
+
 .scrollbar-hidden::-webkit-scrollbar {
   display: none;
 }
@@ -36,3 +46,5 @@ body{
   -ms-overflow-style: none;  /* IE and Edge */
   scrollbar-width: none;     /* Firefox */
 }
+
+
