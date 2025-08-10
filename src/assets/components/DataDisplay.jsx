@@ -4,12 +4,15 @@ import { fetchData, fetchMarketData, fetchTrending } from '../Data';
 import { useEffect, useState } from 'react';
 import LineChart from './LineChart/LineChart';
 import apiKey from '../ApiKey';
+import Pagination from './Pagination';
 
 const DataDisplay = () => {
   const [historicalData, setHistoricalData] = useState()
   const [coinId, setCoinId] = useState();
-
-
+  const [currentPage, setCurrentPage] = useState(1);
+  const [postsPerPage, setPostsPerPage]= useState(20);
+  const lastPostIndex = currentPage * postsPerPage;
+  const firstPostIndex = lastPostIndex - postsPerPage;
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['data'],
@@ -79,11 +82,22 @@ useEffect(() => {
     <div >
 
        <div>
-        <p className='orbitron text-3xl font-extrabold ml-5 mb-15'>Vibranium</p>
+        <p className='orbitron text-3xl font-extrabold ml-5 mb-15 mt-2'>Vibranium</p>
        </div>
-       <div className='flex flex-row items-center justify-center gap-2'>
+      
+      <div className='grid grid-cols-2 md:flex md:flex-row gap-4 items-center justify-center mb-12'>
+        <div className='flex flex-row gap-1 items-center justify-center'><p className='text-sm text-[#616E89]'>Active Coins:  </p> <p className='font-bold text-sm text-[#3868FC]'>{ " " + marketData?.data.active_cryptocurrencies.toLocaleString()}</p></div>
 
-        <div className='border-2 h-fit border-[#EFF2F5] shadow-2xs py-5 px-6 rounded-3xl w-fit'>
+        <div className='flex flex-row gap-1 items-center justify-center'><p className='text-sm text-[#616E89]'>Market Cap:  </p> <p className='font-bold text-sm text-[#3868FC]'>{ Number((marketData?.data.total_market_cap.usd/1000000000000).toFixed(3)).toLocaleString("en-US", {style: "currency", currency: "USD"}) + "T"}</p></div>
+         <div className='flex flex-row gap-1 items-center justify-center'><p className='text-sm text-[#616E89]'>24h:  </p> <span className={
+                 `inline ${marketData?.data.market_cap_change_percentage_24h_usd > 0 ? "text-green-600" : "text-red-600"} font-bold`}> {marketData?.data.market_cap_change_percentage_24h_usd > 0 ? <i className="pi pi-sort-up-fill"></i> : <i className="pi pi-sort-down-fill"></i> }  {Number(marketData?.data.market_cap_percentage.usdt.toFixed(2))  + "%"}</span></div>
+        <div className='flex flex-row gap-1 items-center justify-center'><p className='text-sm text-[#616E89]'>Total Volume:  </p> <p className='font-bold text-sm text-[#3868FC]'>{ Number((marketData?.data.total_volume.usd/1000000000).toFixed(3)).toLocaleString("en-US", {style: "currency", currency: "USD"}) + "B"}</p></div>
+        <div className='flex flex-row gap-1 items-center justify-center  col-span-2'><p className='text-sm text-[#616E89]'>Dominating Coin:  </p>  {  data.slice(0,1).map((coin)=>(<div className='flex flex-row gap-1'><p className='font-bold text-sm text-[#3868FC]'>{coin.name}</p> <p className='font-bold text-sm text-[#3868FC]'>{coin.current_price.toLocaleString("en-US", {style: "currency", currency: "USD"})}</p></div>  ))} </div>
+      </div>
+
+       <div className='flex flex-col md:grid md:grid-cols-2 md:gap-2 md:justify-items-center  lg:flex lg:flex-row items-center justify-center gap-2'>
+
+        <div className='border-2 h-fit border-[#EFF2F5] shadow-2xs py-5 px-6 rounded-3xl w-fit md:grid md:justify-self-end'>
           <div className='flex flex-col'>
             <p className='font-bold text-2xl'>{marketData?.data.total_market_cap.usd.toLocaleString("en-US", {
            style: "currency",
@@ -110,7 +124,7 @@ useEffect(() => {
         </div>
        
 
-             <div className='border-2 h-fit border-[#EFF2F5] shadow-2xs px-3 py-3 rounded-3xl w-fit'> 
+             <div className='border-2 h-fit border-[#EFF2F5] shadow-2xs px-3 py-3 rounded-3xl w-fit md:grid md:justify-self-start '> 
       <table className=''>
         <thead>
           <tr >
@@ -137,19 +151,19 @@ useEffect(() => {
  
      </div>
 
-      <div className='border-2 border-[#EFF2F5] shadow-2xs px-3 py-3 rounded-3xl w-fit h-fit'>
+      <div className='border-2 border-[#EFF2F5] shadow-2xs px-3 py-3 rounded-3xl w-fit h-fit md:grid md:col-span-2'>
         <table>
           <thead>
             <tr>
-              <td className='pb-5 font-bold'> 🚀 Top Gainers</td>
+              <td className='pb-5 font-bold '> 🚀 Top Gainers</td>
               <td></td>
             </tr>
           </thead>
           <tbody>
             {data?.filter(coin => coin.price_change_percentage_24h > average + 5 ).slice(0,3).map((coinData, index)=>(
               <tr key={index} className=''>
-                <td className=' pb-4 font-bold'> <div className='flex flex-row items-center gap-2'> <img src={coinData.image} alt="" className="w-5 h-5"/> <p>{coinData.name}</p></div>  </td>
-                <td className={` pb-4 ${coinData.price_change_percentage_24h > 0 ? "text-green-600": "text-red-600"} pr-15 text-sm font-bold`}> <div className='flex flex-row gap-2'><p className='text-black'>{coinData.current_price.toLocaleString("en-US",{
+                <td className='pr-20 pb-4 font-bold'> <div className='flex flex-row items-center gap-2'> <img src={coinData.image} alt="" className="w-5 h-5"/> <p>{coinData.name}</p></div>  </td>
+                <td className={` pb-4 ${coinData.price_change_percentage_24h > 0 ? "text-green-600": "text-red-600"}  text-sm font-bold`}> <div className='flex flex-row gap-2'><p className='text-black'>{coinData.current_price.toLocaleString("en-US",{
                   style: "currency",
           currency: "USD"
                 })}</p>  <div className='flex flex-row gap-x-0.5 items-center justify-center'>{coinData.price_change_percentage_24h > 0 ? <i className="pi pi-sort-up-fill"></i> : <i className="pi pi-sort-down-fill"></i> } {Number(coinData.price_change_percentage_24h.toFixed(2))  + "%"} </div></div> </td>
@@ -182,7 +196,7 @@ useEffect(() => {
         </thead>
 
         <tbody>
-          {data?.map((coins, index) => (
+          {data?.slice(firstPostIndex, lastPostIndex).map((coins, index) => (
            
             <tr
               key={index}
@@ -228,7 +242,8 @@ useEffect(() => {
         </tbody>
       </table>
       </div>
-    </div>
+    </div> 
+      <Pagination totalPosts={data.length} postsPerPage={postsPerPage} setCurrentPage={setCurrentPage} currentPage={currentPage}/>
     </div>
     
   )
