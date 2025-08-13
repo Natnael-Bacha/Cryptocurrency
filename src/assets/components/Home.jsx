@@ -1,5 +1,6 @@
 import React from 'react'
-import {motion} from 'motion/react'
+import {color, motion} from 'motion/react'
+import { Link } from 'react-router';
 const Home = () => {
   return (
         <div className='w-full h-full home flex flex-col justify-center items-center'>
@@ -33,37 +34,70 @@ const Home = () => {
             <p className='text-white text-2xl  md:w-full md:text-5xl font-extrabold'>The Ultimate Crypto Market Hub!</p>
         </motion.div>
         <div className='w-150 h-150  mt-15 text-center flex flex-col justify-start items-center'>
-            <motion.p 
-                 initial={{ opacity: 0 , y: 20}}
-      whileInView={{ opacity: 1 , y: 0}}
-      transition={{
-        duration:1,   
-        
-      }}
-            className='text-white text-sm w-1/2 md:w-full md:text-xl font-lighter'>
-               Dive into the future of finance with Vibranium, 
-               your go-to platform for real-time cryptocurrency prices, 
-               market insights, and everything blockchain. Whether you're tracking Bitcoin, 
-               Ethereum, or the latest altcoin, we bring you instant updates, powerful analytics, 
-               and a seamless experience — all in one place.</motion.p> 
+           
+               <div className='flex flex-col md:flex md:flex-row  items-center justify-center gap-4'>
+                <motion.div
+                initial={{
+                  x: -100
+                }}
+                whileInView={{
+                  x:0
+                }}
+                transition={{
+                  duration: 1,
+                }}
+                
+                className='w-40 h-40 rounded-3xl shadow-2xs text-gray-400 border-1 bg-[#261D89]/30 flex flex-row items-center justify-center' >
+                       <p className='text-2xl text-white opacity-100 font-bold'>Track 100+ Coins</p>
+                 </motion.div>
 
-              
-                   <div className="relative group">
-      {/* Glow effect */}
-      <div className="mt-10 absolute h-15  inset-0 rounded-lg blur-lg opacity-85 group-hover:opacity-100 transition duration-300 bg-[#261D89]"></div>
+                 <motion.div 
+                 
+                 initial={{
+                  y: 100
+                 }}
+                 whileInView={{
+                  y: 0
+                 }}
 
-      {/* Button itself */}
-       <div className='relative cursor-pointer w-50 h-15 top-2 rounded-2xl bg-gradient-to-r from-[#040312] to-[#261D89] mt-10 flex flex-col items-center justify-center'>
-                        <p className='text-white'>Read More</p>
+                 transition={{
+                  duration: 1
+                 }}
+
+                 className='w-40 h-40 rounded-3xl shadow-2xs text-gray-400 border-1 bg-[#261D89]/30 flex flex-row items-center justify-center' >
+                       <p className='text-2xl text-white opacity-100 font-bold'>Live Market Data</p>
+                      </motion.div>
+
+                <motion.div 
+                
+                initial={{
+                  x: 100
+                }}
+                whileInView={{
+                  x:0
+                }}
+                transition={{
+                  duration: 1,
+                }}
+                className='w-40 h-40 rounded-3xl shadow-2xs text-gray-400 border-1 bg-[#261D89]/30 flex flex-row items-center justify-center' >
+                       <p className='text-2xl text-white opacity-100 font-bold'>Instant Market Data</p>
+                      </motion.div>
                </div>
-    </div> 
+                      
+              
+                   <div className="relative group mt-20 ">
 
-      <div className='flex flex-col items-center justify-center mt-15 w-1/2 md:w-full '>
-        <p className='text-white md:text-4xl text-2xl    md:w-full'>Stay ahead of the market — all your crypto data in one place</p>
-         <div className='relative cursor-pointer w-50 h-15 top-2 rounded-2xl bg-[#261D89] mt-10 flex flex-col items-center justify-center'>
+
+
+      <Link to="/Coins">
+      <div className='relative cursor-pointer w-50 h-15 top-2 rounded-2xl bg-gradient-to-r from-[#040312] to-[#261D89] mt-10 mb-8 flex flex-col items-center justify-center' >
                         <p className='text-white'>Get Started</p>
                </div>
-      </div>
+      </Link>
+       
+    </div> 
+
+      
         </div>
     </div>
   )

@@ -5,10 +5,15 @@ import { useEffect, useState } from 'react';
 import LineChart from './LineChart/LineChart';
 import apiKey from '../ApiKey';
 import Pagination from './Pagination';
+import EmailSubscription from './EmailSubscription';
+import Footer from './Footer';
+import Articles from './Articles';
+
 
 const DataDisplay = () => {
-  const [historicalData, setHistoricalData] = useState()
-  const [coinId, setCoinId] = useState();
+  const [historicalData, setHistoricalData] = useState({})
+  const [coinId, setCoinId] = useState({});
+  const [idTracker, setIdTracker] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [postsPerPage, setPostsPerPage]= useState(20);
   const lastPostIndex = currentPage * postsPerPage;
@@ -31,23 +36,25 @@ const DataDisplay = () => {
      queryFn: fetchMarketData,
   })
  const [average, setAverage] = useState(0)
-  const percentageAverage = () =>{
+ const percentageAverage = () =>{
     let average = 0;
          data?.map((coin)=>(
-          console.log(coin.price_change_percentage_24h),
+        
            average = average + coin.price_change_percentage_24h
   ))
     average = average / 100;
-    console.log(average);
+    setAverage(average);
+    
   } 
     useEffect(() => {
       percentageAverage();
   if (data && data.length > 0) {
-    const firstCoinId = data[0].id;
-    setCoinId(firstCoinId);
-    console.log(coinId)
+    const acoinId = data[idTracker].id;
+    setCoinId(acoinId);
+    
+    
   }
-}, [data]);
+},  [data, idTracker]);
 
 
 
@@ -57,26 +64,57 @@ const DataDisplay = () => {
 const options = {method: 'GET', 
   headers: {accept: 'application/json',
   'x-cg-demo-api-key': apiKey(),}};
-
+try{
 fetch(`https://api.coingecko.com/api/v3/coins/${coinId}/market_chart?vs_currency=usd&days=7`, options)
   .then(res => res.json())
-  .then(res => setHistoricalData(res))
-  .catch(err => console.error(err));
-}
+  .then(res => setHistoricalData((prev) => ({
+      ...prev,
+      [coinId]: {
+        prices: res.prices || []
+      }
+
+      
+    }))
+  
+   
+  )
+     let id = idTracker + 1;    
+    setIdTracker(id);
+  console.log("Fetch successful!")
+}catch(error){
+  console.log(error);
+  console.log("Fetch unsuccessful!")
+}} 
 
 useEffect(() => {
-  if (coinId) {
-    console.log("Updated coinId:", coinId);
-    
-  }
-  fetchHistoricalData();
+  if (!data) return;
   
-}, [coinId]);
+  data.forEach(async (coin) => {
+    const options = {
+      method: 'GET',
+      headers: { 
+        accept: 'application/json',
+        'x-cg-demo-api-key': apiKey()
+      }
+    };
+    try {
+      const res = await fetch(`https://api.coingecko.com/api/v3/coins/${coin.id}/market_chart?vs_currency=usd&days=7`, options);
+      const json = await res.json();
+      setHistoricalData(prev => ({
+        ...prev,
+        [coin.id]: { prices: json.prices || [] }
+      }));
+    } catch (err) {
+      console.error("Failed to fetch historical data for", coin.id, err);
+    }
+  });
+}, [data]);
+
 
 
   if (isLoading) return <div>Loading...</div>
   if (error) return <div>Error occurred</div>
-  if(marketError) return <div>Trend Error {console.log(trendError)}</div>
+  if(marketError) return <div className='flex flex-row items-center justify-center'>LOADING {console.log(trendError)}</div>
 
   return (
     <div >
@@ -160,7 +198,7 @@ useEffect(() => {
             </tr>
           </thead>
           <tbody>
-            {data?.filter(coin => coin.price_change_percentage_24h > average + 5 ).slice(0,3).map((coinData, index)=>(
+            {data?.filter(coin => coin.price_change_percentage_24h > average ).slice(0,3).map((coinData, index)=>(
               <tr key={index} className=''>
                 <td className='pr-20 pb-4 font-bold'> <div className='flex flex-row items-center gap-2'> <img src={coinData.image} alt="" className="w-5 h-5"/> <p>{coinData.name}</p></div>  </td>
                 <td className={` pb-4 ${coinData.price_change_percentage_24h > 0 ? "text-green-600": "text-red-600"}  text-sm font-bold`}> <div className='flex flex-row gap-2'><p className='text-black'>{coinData.current_price.toLocaleString("en-US",{
@@ -233,8 +271,9 @@ useEffect(() => {
               })}</td>
               <td  className={` ${coins.price_change_percentage_24h > 0 ? "text-green-600": "text-red-600"} pr-15 text-sm font-bold border-b border-gray-200`} > <div className='flex flex-row gap-x-0.5 items-center justify-center'>{coins.price_change_percentage_24h > 0 ? <i className="pi pi-sort-up-fill"></i> : <i className="pi pi-sort-down-fill"></i> } {Number(coins.price_change_percentage_24h.toFixed(2))  + "%"}</div> </td>
              <td className="border-b border-gray-200">
-              <div className='flex items-center justify-center'>
-                <LineChart historicalData={historicalData}/>
+              <div className='flex items-center justify-center'> 
+
+                 <LineChart historicalData={historicalData?.[coins.id]} />
               </div>
               </td>
             </tr>
@@ -244,8 +283,14 @@ useEffect(() => {
       </div>
     </div> 
       <Pagination totalPosts={data.length} postsPerPage={postsPerPage} setCurrentPage={setCurrentPage} currentPage={currentPage}/>
+   
+       
+    <EmailSubscription/>
+    <Articles/>
+    <Footer/> 
+   
     </div>
-    
+     
   )
 }
 
