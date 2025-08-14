@@ -12,10 +12,8 @@ import Articles from './Articles';
 
 const DataDisplay = () => {
   const [historicalData, setHistoricalData] = useState({})
-  const [coinId, setCoinId] = useState({});
-  const [idTracker, setIdTracker] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
-  const [postsPerPage, setPostsPerPage]= useState(20);
+  const postsPerPage= 20;
   const lastPostIndex = currentPage * postsPerPage;
   const firstPostIndex = lastPostIndex - postsPerPage;
 
@@ -25,66 +23,39 @@ const DataDisplay = () => {
     
   })
 
-  const { data: trendingData, isLoading: trendIsLoading, error: trendError} = useQuery({
+  const { data: trendingData, error: trendError} = useQuery({
     queryKey: ['trending'],
     queryFn: fetchTrending
   })
 
 
-  const {data: marketData, isLoading: marketDataIsLoading, error: marketError} = useQuery({
+  const {data: marketData, error: marketError} = useQuery({
      queryKey: ['market'],
      queryFn: fetchMarketData,
   })
  const [average, setAverage] = useState(0)
- const percentageAverage = () =>{
-    let average = 0;
-         data?.map((coin)=>(
-        
-           average = average + coin.price_change_percentage_24h
-  ))
-    average = average / 100;
-    setAverage(average);
-    
-  } 
+const percentageAverage = () => {
+  if (!data || data.length === 0) return;
+
+  let sum = 0;
+  data.forEach((coin) => {
+    sum += coin.price_change_percentage_24h || 0;
+  });
+
+  const avg = sum / data.length; 
+  setAverage(avg);
+  console.log("Average % change (24h):", avg);
+};
+
+
     useEffect(() => {
       percentageAverage();
-  if (data && data.length > 0) {
-    const acoinId = data[idTracker].id;
-    setCoinId(acoinId);
-    
-    
-  }
-},  [data, idTracker]);
+
+},  [data]);
 
 
 
 
- const fetchHistoricalData = async()=>{
- 
-const options = {method: 'GET', 
-  headers: {accept: 'application/json',
-  'x-cg-demo-api-key': apiKey(),}};
-try{
-fetch(`https://api.coingecko.com/api/v3/coins/${coinId}/market_chart?vs_currency=usd&days=7`, options)
-  .then(res => res.json())
-  .then(res => setHistoricalData((prev) => ({
-      ...prev,
-      [coinId]: {
-        prices: res.prices || []
-      }
-
-      
-    }))
-  
-   
-  )
-     let id = idTracker + 1;    
-    setIdTracker(id);
-  console.log("Fetch successful!")
-}catch(error){
-  console.log(error);
-  console.log("Fetch unsuccessful!")
-}} 
 
 useEffect(() => {
   if (!data) return;
@@ -198,7 +169,8 @@ useEffect(() => {
             </tr>
           </thead>
           <tbody>
-            {data?.filter(coin => coin.price_change_percentage_24h > average ).slice(0,3).map((coinData, index)=>(
+            {data?.slice()
+  .sort((a, b) => b.price_change_percentage_24h - a.price_change_percentage_24h).filter(coin => coin.price_change_percentage_24h > average ).slice(0,3).map((coinData, index)=>(
               <tr key={index} className=''>
                 <td className='pr-20 pb-4 font-bold'> <div className='flex flex-row items-center gap-2'> <img src={coinData.image} alt="" className="w-5 h-5"/> <p>{coinData.name}</p></div>  </td>
                 <td className={` pb-4 ${coinData.price_change_percentage_24h > 0 ? "text-green-600": "text-red-600"}  text-sm font-bold`}> <div className='flex flex-row gap-2'><p className='text-black'>{coinData.current_price.toLocaleString("en-US",{
@@ -218,7 +190,7 @@ useEffect(() => {
       <div className="overflow-x-auto w-full scrollbar-hidden">
       <table
         className="border-separate text-sm w-full "
-        style={{ borderSpacing: '0px 0' }} // vertical spacing between rows
+        style={{ borderSpacing: '0px 0' }} 
       >
         <thead>
           <tr className="text-center font-semibold text-gray-700 border-b border-gray-200">

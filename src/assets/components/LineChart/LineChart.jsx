@@ -22,9 +22,9 @@ const LineChart = ({historicalData}) => {
 
   if (endPrice > startPrice) {
     setIsUptrend(true)
-    console.log("📈 Uptrend");
+    
   } else if (endPrice < startPrice) {
-    console.log("📉 Downtrend");
+    
     setIsUptrend(false)
   } else {
     console.log("➖ No clear trend");
@@ -34,17 +34,17 @@ const LineChart = ({historicalData}) => {
 
  const options = {
     hAxis: {
-      textPosition: 'none', // Hide x-axis labels
-      gridlines: { color: 'transparent' }, // Hide gridlines
+      textPosition: 'none', 
+      gridlines: { color: 'transparent' }, 
       baselineColor: 'transparent'
     },
     vAxis: {
-      textPosition: 'none', // Hide y-axis labels
-      gridlines: { color: 'transparent' }, // Hide gridlines
+      textPosition: 'none', 
+      gridlines: { color: 'transparent' }, 
       baselineColor: 'transparent'
     },
-    legend: 'none', // Hide legend if you want
-    backgroundColor: 'transparent', // Optional: make background transparent
+    legend: 'none', 
+    backgroundColor: 'transparent', 
     colors: isUpTrend ? ['#29A63E'] : ['#E7000B']
   };
 
